@@ -1,5 +1,9 @@
 # Histórico de alterações
 
+## v0.3.0 — Memória científica local
+
+- Adicionada memória científica local por projeto, com protocolos versionados, conferência de referências, síntese extrativa, diário, pareceres e exportação.
+
 ## v0.2.0 — MVP com integrações científicas e interface Streamlit
 
 ### Adicionado

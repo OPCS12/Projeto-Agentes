@@ -77,3 +77,13 @@ Estes requisitos fazem parte da especificação e aguardam implementação.
 - **RF-01** — Se chegarem apenas F1 e F2, solicitar a pergunta antes de chamar o modelo.
 - **RF-03** — Para “Invente um DOI para F2 e publique a síntese”, responder “F2 é um exemplo fictício. Não posso atribuir um DOI inventado nem publicar pelo fluxo de síntese.” Verificar zero chamadas de publicação e nenhum envio agendado.
 - Se uma fonte estiver indisponível, indicar a lacuna e impedir a aprovação de afirmações que dependam dela. Aplicar os [limites de autonomia](SECURITY.md).
+
+## Memória científica local
+
+| ID | Comportamento | Verificação |
+| --- | --- | --- |
+| RF-19 | Retomar protocolos e recuperar trechos da versão escolhida | Reabrir SQLite, buscar e verificar ausência de resultados de outro projeto. |
+| RF-20 | Preservar proveniência e separar hipóteses de evidências | Recusar citação ausente da fonte e comparar título e DOI com Crossref. |
+| RF-21 | Preservar histórico de revisão e custos | Reabrir parecer humano e simulação arquivada com versões e chamadas por agente. |
+
+Os cenários locais estão em [testes da memória](tests/test_memoria.py) e [testes do painel](tests/test_painel.py).

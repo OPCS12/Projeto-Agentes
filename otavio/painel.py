@@ -49,3 +49,17 @@ def consultar(gateway, run, agente, op, valor, limite, arquivo, inicio, fim):
 
 def exportar(dados):
     return json.dumps(dados, ensure_ascii=False, indent=2)
+
+
+def resumo_execucao(banco, identificador):
+    """Recupera o histórico e os custos consolidados de uma simulação."""
+    with closing(sqlite3.connect(banco)) as db:
+        entrada, estado = db.execute(
+            "SELECT entrada, estado FROM execucoes WHERE projeto='demonstracao' AND tarefa=?",
+            (identificador,)).fetchone()
+        custos = db.execute("""SELECT agent,state,sum(cost),sum(tokens),count(*) FROM charges
+            WHERE run=? GROUP BY agent,state""",
+            (json.dumps(["demonstracao", identificador], separators=(",", ":")),)).fetchall()
+    return dict(simulacao=True, entrada=json.loads(entrada), estado=json.loads(estado),
+                custos=[dict(agente=a, situacao=s, micro_usd=c, tokens=t, chamadas=n)
+                        for a, s, c, t, n in custos])

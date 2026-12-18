@@ -39,11 +39,13 @@ Após instalar as dependências, execute na raiz do projeto com Python 3.12.
 .venv/bin/streamlit run app.py --server.address 127.0.0.1
 ```
 
-- **Pesquisa** — Defina título, pergunta, período, meta de artigos e orçamento planejado. Exporte o protocolo com as consultas anexadas em JSON antes de fechar a sessão. Esses campos servem ao planejamento e não alteram os limites do controlador.
+- **Pesquisa** — Defina título, pergunta, período, meta de artigos e orçamento planejado. Salve uma versão na aba Memória ou exporte o protocolo com as consultas em JSON. Esses campos servem ao planejamento e não alteram os limites do controlador.
 - **Fontes científicas** — Selecione uma base ou um PDF autorizado, consulte os registros e clique em “Anexar consulta ao protocolo”. As quatro bases dependem das [permissões de rede](docs/INTEGRACOES.md). O PDF é processado no servidor em arquivo temporário. O limite é de 20 MiB e cinco páginas por consulta.
 - **Simulação e histórico** — Execute o caso fictício F1/F2, altere o limite de tentativas e confira os pareceres por versão. Exporte o histórico em JSON. O simulador não interpreta a pergunta do protocolo nem os anexos.
 
-Use em ambiente privado de operador único. Sem autenticação, todos os usuários da mesma instância veem o histórico de simulações. O protocolo e as consultas anexadas ficam na sessão. Os bancos painel.sqlite3 e fontes.sqlite3 guardam simulações e auditoria local em .otavio ou no diretório definido em OTAVIO_PAINEL_DIR. O painel não ativa pagamentos.
+- **Memória** — Salve o projeto após anexar as consultas. Pesquise termos presentes nos resumos ou páginas, confira referências e registre pareceres. Consulte o [guia de memória](docs/MEMORIA.md).
+
+Use em ambiente privado de operador único. Sem autenticação, todos os usuários da mesma instância veem o histórico de simulações. Rascunhos não salvos ficam na sessão. O arquivo memoria.sqlite3 guarda projetos salvos. Os bancos painel.sqlite3 e fontes.sqlite3 guardam simulações e auditoria local em .otavio ou no diretório definido em OTAVIO_PAINEL_DIR. O painel não ativa pagamentos.
 
 ## Executar a demonstração
 

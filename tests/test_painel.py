@@ -58,3 +58,15 @@ class Painel(unittest.TestCase):
         self.assertEqual(len(a.session_state["colecao"]), 1)
         a.button[2].click().run()
         self.assertFalse(a.session_state["colecao"])
+
+    def test_reabrir_protocolo(self):
+        a = self.app
+        a.text_input[0].set_value("Projeto A")
+        a.text_area[0].set_value("Qual pergunta?")
+        next(b for b in a.button if b.label == "Salvar projeto").click().run()
+        self.assertFalse(a.exception)
+        a = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"), default_timeout=20).run()
+        next(b for b in a.button if b.label == "Abrir última versão").click().run()
+        self.assertFalse(a.exception)
+        self.assertEqual(a.text_input[0].value, "Projeto A")
+        self.assertEqual(a.text_area[0].value, "Qual pergunta?")

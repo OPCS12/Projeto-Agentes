@@ -7,6 +7,7 @@ Um ADR registra uma escolha duradoura, seus motivos e custos. Consulte este índ
 | 0001 | [Manter a documentação junto ao projeto](0001-documentacao-versionada.md) | Aceita |
 | 0002 | [Controlar o fluxo científico em Python](0002-orquestracao.md) | Aceita |
 | 0003 | [Registro de atividades do MVP](0003-registro-local.md) | Proposta |
+| 0004 | [Memória científica local](0004-memoria.md) | Proposta |
 
 ## Como registrar uma decisão
 

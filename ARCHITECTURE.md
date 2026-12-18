@@ -94,3 +94,7 @@ A [suíte integrada](tests/test_mvp.py) verifica correção, persistência após
 ## Painel Streamlit
 
 O [painel](app.py) usa [operações locais](otavio/painel.py) e isola a simulação das consultas manuais. O operador inicia cada consulta. O protocolo fica na sessão e o controlador recebe apenas dados fictícios. O histórico local compartilhado exige uso privado.
+
+## Memória científica
+
+A [camada de memória](otavio/memoria.py) mantém protocolos e registros em SQLite. Uma transação de escrita verifica a versão base e salva o protocolo, os registros e o índice FTS5. A chave de deduplicação combina origem, identificador e hash de PDF. Consultas de bases diferentes conservam sua proveniência. A busca usa BM25 e seleciona frases dos resumos ou páginas da versão. Memoria.tarefa converte o contexto recuperado em Tarefa com fontes rastreáveis. A geração local extrativa usa esse contrato sem acionar modelos pagos. A [interface](otavio/biblioteca.py) registra a revisão humana e separa simulações de literatura. Ver [ADR 0004](docs/adr/0004-memoria.md).

@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import streamlit as st
 
+from otavio.biblioteca import biblioteca as memoria_cientifica
 from otavio.config import AGENTS, MONTHLY, RUN
 from otavio.painel import consultar, exportar, historico, simular
 from otavio.science import ScienceError, ScienceGateway
@@ -66,13 +67,13 @@ def protocolo():
     esquerda, direita = st.columns([1.8, 1], gap="large")
     with esquerda, st.container(border=True):
         st.subheader("Protocolo de pesquisa")
-        st.caption("Rascunho desta sessão · Exporte para conservar seu trabalho.")
-        titulo = st.text_input("Título do estudo", placeholder="Ex. Reprodutibilidade em bioinformática", max_chars=160)
-        pergunta = st.text_area("Pergunta científica", placeholder="O que você deseja investigar?", height=108)
+        st.caption("Na aba Memória, salve o protocolo e os anexos para retomar o trabalho.")
+        titulo = st.text_input("Título do estudo", placeholder="Ex. Reprodutibilidade em bioinformática", max_chars=160, key="titulo")
+        pergunta = st.text_area("Pergunta científica", placeholder="O que você deseja investigar?", height=108, key="pergunta")
         a, b = st.columns(2)
-        periodo = a.slider("Período da literatura", 1900, date.today().year, (2020, date.today().year))
-        artigos = b.number_input("Meta de artigos", 1, 100, 15)
-        valor = st.number_input("Orçamento planejado (US$)", 0.01, RUN.cost/1e6, RUN.cost/1e6, 0.01)
+        periodo = a.slider("Período da literatura", 1900, date.today().year, (2020, date.today().year), key="periodo")
+        artigos = b.number_input("Meta de artigos", 1, 100, 15, key="meta_artigos")
+        valor = st.number_input("Orçamento planejado (US$)", 0.01, RUN.cost/1e6, RUN.cost/1e6, 0.01, key="orcamento_usd")
         dados = dict(titulo=titulo.strip(), pergunta=pergunta.strip(), periodo=periodo,
                      meta_artigos=artigos, orcamento_usd=valor, consultas=ss.colecao)
         st.download_button("Exportar protocolo e fontes", exportar(dados), "protocolo.json",
@@ -95,6 +96,9 @@ def protocolo():
                 a.markdown(f"**{nome}**  \n{papel}")
                 b.write(moeda(AGENTS[nome.lower()].cost))
             st.caption("Tetos individuais por pesquisa")
+
+
+    return dados
 
 
 def fontes():
@@ -199,10 +203,12 @@ def laboratorio():
 
 
 cabecalho()
-projeto, biblioteca, demo = st.tabs(["Pesquisa", "Fontes científicas", "Simulação e histórico"])
+projeto, biblioteca, demo, memoria = st.tabs(["Pesquisa", "Fontes científicas", "Simulação e histórico", "Memória"])
 with projeto:
-    protocolo()
+    dados = protocolo()
 with biblioteca:
     fontes()
 with demo:
     laboratorio()
+with memoria:
+    memoria_cientifica(PASTA, BANCO, dados)
