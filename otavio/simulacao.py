@@ -29,10 +29,13 @@ class Simulador(Model):
         self.cenario = cenario
         self.chamadas = []
 
-    async def get_response(self, *, input, **kwargs):
-        dados = json.loads(input if isinstance(input, str) else input[-1]["content"])
+    def validar(self, dados):
         if dados["tarefa"]["fontes"] != [f.model_dump() for f in FONTES]:
             raise ValueError("Simulação restrita a F1/F2")
+
+    async def get_response(self, *, input, **kwargs):
+        dados = json.loads(input if isinstance(input, str) else input[-1]["content"])
+        self.validar(dados)
         ref = Referencia.model_validate(dados["ref"])
         papel = "revisor" if "entrega" in dados else ref.entrega
         self.chamadas.append(papel)

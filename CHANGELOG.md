@@ -1,5 +1,9 @@
 # Histórico de alterações
 
+## Ainda não lançado
+
+- Conectados protocolos salvos ao controlador com ensaio extrativo local e piloto pago opcional por execução. Incluídas tarifas por modelo e validações de orçamento.
+
 ## v0.3.0 — Memória científica local
 
 - Adicionada memória científica local por projeto, com protocolos versionados, conferência de referências, síntese extrativa, diário, pareceres e exportação.

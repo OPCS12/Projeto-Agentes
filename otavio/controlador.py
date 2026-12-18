@@ -7,7 +7,8 @@ from hashlib import sha256
 from .contratos import Entrega, Referencia, Tarefa
 from .fluxo import ETAPAS, Estado, Saldo, decidir
 from .sdk import PERFIS, chamar, equipe
-from .config import create_ledger
+from .config import create_ledger, RUN
+from .budget import Limit
 from .simulacao import Simulador
 from .budget import BudgetBlocked
 from . import protecao
@@ -24,7 +25,7 @@ async def executar(tarefa: Tarefa, banco, modelo, *, saldo: Saldo, teto: Saldo,
     run = chave_execucao(tarefa)
     agentes = equipe(modelo, ciencia=ciencia, run=run)
     if not isinstance(modelo, Simulador):
-        if not protecao.PAGAMENTOS_ATIVOS or modelo is not None or ciencia is not None:
+        if protecao._piloto.get() != run or modelo is not None or ciencia is not None:
             raise BudgetBlocked("Pagamentos desativados ou configuração não autorizada")
         if ledger is not None:
             raise BudgetBlocked("Livro financeiro central obrigatório")
@@ -37,6 +38,7 @@ async def executar(tarefa: Tarefa, banco, modelo, *, saldo: Saldo, teto: Saldo,
         pasta = Path(__file__).resolve().parents[1] / ".otavio"
         pasta.mkdir(mode=0o700, exist_ok=True)
         ledger = create_ledger(pasta / "financeiro.sqlite3")
+        ledger.run = Limit(min(saldo.micros_usd, RUN.cost), min(saldo.tokens, RUN.tokens), RUN.calls)
     if ledger is None:
         ledger = create_ledger(banco)
     estado = Estado()
@@ -58,6 +60,8 @@ async def executar(tarefa: Tarefa, banco, modelo, *, saldo: Saldo, teto: Saldo,
                         saldo.model_dump_json()))
         def reservar():
             nonlocal saldo
+            if not isinstance(modelo, Simulador):
+                return  # O livro financeiro reserva cada turno pelo valor calculado.
             saldo = saldo.reservar(teto)
             with db:
                 db.execute("UPDATE execucoes SET saldo=? WHERE projeto=? AND tarefa=?",
@@ -98,12 +102,18 @@ async def executar(tarefa: Tarefa, banco, modelo, *, saldo: Saldo, teto: Saldo,
                 except Exception as erro:
                     situacao = "falha:" + type(erro).__name__
                     estado = Estado(fase="bloqueado", historico=estado.historico)
+                if modelo is None:
+                    cobrancas = [r for r in ledger.summary() if r[1] == run]
+                    saldo = Saldo(
+                        tokens=max(0, ledger.run.tokens - sum(r[5] for r in cobrancas)),
+                        micros_usd=max(0, ledger.run.cost - sum(r[4] for r in cobrancas)),
+                    )
                 with db:
                     db.execute("""UPDATE eventos SET situacao=?, resposta=?, tokens=?
                                   WHERE projeto=? AND tarefa=? AND numero=?""",
                                (situacao, resposta, tokens, *chave, numero))
-                    db.execute("UPDATE execucoes SET estado=? WHERE projeto=? AND tarefa=?",
-                               (estado.model_dump_json(), *chave))
+                    db.execute("UPDATE execucoes SET estado=?,saldo=? WHERE projeto=? AND tarefa=?",
+                               (estado.model_dump_json(), saldo.model_dump_json(), *chave))
                 if estado.fase == "bloqueado":
                     return estado
         return estado

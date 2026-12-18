@@ -8,7 +8,9 @@ from openai import AsyncOpenAI
 
 from .budget import BudgetBlocked, Tariff, guarded_call
 
-# Não há opção de linha de comando ou variável que habilite pagamentos.
+from contextvars import ContextVar
+
+_piloto = ContextVar("piloto", default=None)
 PAGAMENTOS_ATIVOS = False
 
 
@@ -31,6 +33,10 @@ def calcular_uso(resposta, preco):
     if (resposta.model != preco.modelo or uso is None or not uso.input_tokens
             or uso.total_tokens != uso.input_tokens + uso.output_tokens):
         raise BudgetBlocked("Modelo ou consumo não confirmado")
+    if getattr(uso.input_tokens_details, "cache_write_tokens", 0):
+        raise BudgetBlocked("Escrita de cache inesperada")
+    if getattr(resposta, "service_tier", None) not in (None, "default"):
+        raise BudgetBlocked("Modalidade de cobrança inesperada")
     cache = getattr(uso.input_tokens_details, "cached_tokens", 0)
     # Tokens de raciocínio já estão incluídos em output_tokens.
     return preco.tarifa.calculate(uso.input_tokens, uso.output_tokens, cached_tokens=cache)
@@ -38,7 +44,7 @@ def calcular_uso(resposta, preco):
 
 async def enviar(cliente, medidor, parametros):
     """Único despacho para o endpoint de geração. A contagem não gera texto."""
-    if not PAGAMENTOS_ATIVOS:
+    if not PAGAMENTOS_ATIVOS and _piloto.get() != medidor.run:
         raise BudgetBlocked("Pagamentos desativados")
     preco = medidor.tarifa
     preco.validar(medidor.identificador)
@@ -62,7 +68,7 @@ async def enviar(cliente, medidor, parametros):
     )
     contagem = await cliente.responses.input_tokens.count(**corpo)
     entrada = contagem.input_tokens
-    if type(entrada) is not int or entrada <= 0 or entrada + limite > medidor.teto.tokens:
+    if type(entrada) is not int or entrada <= 0 or entrada > 272000 or entrada + limite > medidor.teto.tokens:
         raise BudgetBlocked("Entrada e saída excedem o limite de tokens")
     reserva = preco.tarifa.calculate(entrada, limite)
     if reserva.cost > medidor.teto.micros_usd:
@@ -73,7 +79,8 @@ async def enviar(cliente, medidor, parametros):
         medidor.ledger, run=medidor.run, agent=medidor.papel,
         model=preco.modelo, upper=reserva, exclusivo=True,
         invoke=lambda: cliente.responses.create(**corpo, max_output_tokens=limite,
-                                                store=False, service_tier="default"),
+                                                store=False, service_tier="default",
+                                                prompt_cache_options={"mode": "explicit"}),
         extract_usage=lambda r: calcular_uso(r, preco),
     )
     if resposta.status != "completed":
@@ -85,7 +92,7 @@ async def enviar(cliente, medidor, parametros):
 
 
 async def protegido(medidor, parametros):
-    if not PAGAMENTOS_ATIVOS:
+    if not PAGAMENTOS_ATIVOS and _piloto.get() != medidor.run:
         raise BudgetBlocked("Pagamentos desativados")
     if medidor.modelo != medidor.identificador or not isinstance(medidor.tarifa, Preco):
         raise BudgetBlocked("Modelo ou tarifa não autorizado")

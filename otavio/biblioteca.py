@@ -1,5 +1,9 @@
 """Interface da memória científica no Streamlit."""
+import asyncio
+
 import streamlit as st
+
+from .piloto import rodar
 
 from .memoria import TIPOS, Memoria, serializar, sintetizar, validar_referencia
 from .painel import exportar, resumo_execucao
@@ -73,6 +77,17 @@ def biblioteca(pasta, banco, dados):
             st.success("Rascunho registrado no diário. Confira as citações antes de usá-las.")
         except ValueError as erro:
             st.warning(str(erro))
+    st.caption("O ensaio usa a pergunta salva e até cinco trechos dos termos acima. "
+               "Confere a transferência de citações, sem julgamento científico ou envio ao GPT.")
+    if st.button("Ensaiar protocolo com quatro agentes", disabled=not busca.strip()):
+        try:
+            registro = asyncio.run(rodar(pasta, chave, busca))
+            if registro["estado"]["fase"] == "concluido":
+                st.success("Ensaio local concluído. Resultado arquivado no diário.")
+            else:
+                st.warning("Ensaio bloqueado. Consulte o diário.")
+        except ValueError as erro:
+            st.warning(str(erro))
     st.subheader("Diário do projeto")
     tipo = st.selectbox("Categoria", TIPOS)
     vinculo = st.selectbox("Fonte vinculada", [None, *fontes], key="vinculo"+identificar,
@@ -107,7 +122,14 @@ def biblioteca(pasta, banco, dados):
     for item in reversed(arquivo["registros"]):
         titulo = f"#{item['id']} · v{item['versao']} · {item['tipo']} · {item['ref'] or ''} · {item['criado']} UTC"
         with st.expander(titulo, expanded=item["tipo"] == "Síntese extrativa" and item == arquivo["registros"][-1]):
-            if item["tipo"] == "Síntese extrativa":
+            if item["tipo"] in ("Ensaio local", "Piloto GPT"):
+                registro = item["dados"]
+                if registro["simulacao"]:
+                    st.caption("Teste técnico sem avaliação científica.")
+                if registro["estado"]["fase"] == "concluido":
+                    st.text(registro["estado"]["historico"][-1][0]["conteudo"]["texto"])
+                st.json(registro, expanded=False)
+            elif item["tipo"] == "Síntese extrativa":
                 st.text(item["dados"]["pergunta"])
                 for linha in item["dados"]["trechos"]:
                     st.text(linha["citacao"])

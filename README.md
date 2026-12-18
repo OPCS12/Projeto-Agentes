@@ -4,6 +4,10 @@ O sistema reunirá agentes especializados para apoiar o pesquisador humano, auto
 
 **Estado atual** — O MVP local executa quatro agentes com OpenAI Agents SDK e respostas simuladas. Usa dados fictícios F1/F2, sem credenciais ou chamadas externas.
 
+## Pesquisa personalizada
+
+Na aba Memória, selecione um projeto salvo, informe termos do corpus e escolha **Ensaiar protocolo com quatro agentes**. Veja o [guia do piloto](docs/PILOTO.md) para o relatório, custos e limites.
+
 ## Modelos por agente
 
 | Agente | Modelo no SDK | Reasoning effort |
